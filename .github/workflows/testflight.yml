@@ -1,0 +1,269 @@
+name: Internal TestFlight
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: Existing iOS bundle identifier registered in App Store Connect
+        required: true
+        type: string
+        default: com.artemisink.scattermatter
+      build_number:
+        description: New, unused build number
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency: scattermatter-testflight
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select newest available Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+          if [[ -z "$xcode" ]]; then
+            xcode=$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)
+          fi
+          if [[ -n "$xcode" ]]; then sudo xcode-select -s "$xcode/Contents/Developer"; fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Generate Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Sign and upload to internal TestFlight
+        shell: bash
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          BUNDLE: ${{ inputs.bundle_id }}
+          BUILD: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          umask 077
+          failed=0
+          [[ "$TEAM" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID missing or invalid"; failed=1; }
+          [[ "$KEY_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::ASC_KEY_ID missing or invalid"; failed=1; }
+          [[ "$ISSUER" =~ ^[a-fA-F0-9-]{36}$ ]] || { echo "::error::ASC_ISSUER_ID missing or invalid"; failed=1; }
+          [[ "$PRIVATE_KEY" == *"-----BEGIN PRIVATE KEY-----"* && "$PRIVATE_KEY" == *"-----END PRIVATE KEY-----"* ]] || { echo "::error::ASC_PRIVATE_KEY missing or invalid PEM format"; failed=1; }
+          [[ "$failed" == 0 ]] || exit 1
+          [[ "$BUNDLE" =~ ^[A-Za-z0-9.-]+\.[A-Za-z0-9-]+$ ]] || { echo "::error::bundle_id must be a reverse-DNS identifier"; exit 1; }
+          [[ "$BUILD" =~ ^[1-9][0-9]*$ ]] || { echo "::error::build_number must be a positive integer"; exit 1; }
+          work="$RUNNER_TEMP/scattermatter-testflight"
+          rm -rf "$work"
+          mkdir -p "$work"
+          chmod 700 "$work"
+          printf '%s\n' "$PRIVATE_KEY" > "$work/AuthKey.p8"
+          unset PRIVATE_KEY
+          cat > "$work/asc_certs.py" <<'PY'
+          import base64, json, os, subprocess, sys, time, urllib.error, urllib.request
+
+          API = "https://api.appstoreconnect.apple.com/v1/certificates"
+          DEV_TYPES = {"IOS_DEVELOPMENT", "DEVELOPMENT"}
+
+          def b64url(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          def der_to_raw(der):
+              if not der or der[0] != 0x30:
+                  raise ValueError("ECDSA signature is not a DER sequence")
+              idx = 1
+              length = der[idx]
+              idx += 1
+              if length & 0x80:
+                  n = length & 0x7F
+                  if n == 0 or n > 2:
+                      raise ValueError("unsupported DER length")
+                  length = int.from_bytes(der[idx:idx + n], "big")
+                  idx += n
+              end = idx + length
+
+              def read_int(i):
+                  if i >= len(der) or der[i] != 0x02:
+                      raise ValueError("expected DER integer")
+                  n = der[i + 1]
+                  i += 2
+                  val = der[i:i + n]
+                  i += n
+                  while len(val) > 32 and val[:1] == b"\x00":
+                      val = val[1:]
+                  if not val or len(val) > 32:
+                      raise ValueError("ECDSA integer has invalid length")
+                  return val.rjust(32, b"\x00"), i
+
+              r, idx = read_int(idx)
+              s, idx = read_int(idx)
+              if idx != end:
+                  raise ValueError("trailing DER signature data")
+              return r + s
+
+          def make_token(key_path, key_id, issuer):
+              header = b64url(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}, separators=(",", ":")).encode())
+              now = int(time.time())
+              payload = b64url(json.dumps({
+                  "iss": issuer,
+                  "iat": now,
+                  "exp": now + 1100,
+                  "aud": "appstoreconnect-v1",
+              }, separators=(",", ":")).encode())
+              signing_input = ("%s.%s" % (header, payload)).encode()
+              der = subprocess.check_output(
+                  ["openssl", "dgst", "-sha256", "-sign", key_path],
+                  input=signing_input,
+              )
+              return "%s.%s.%s" % (header, payload, b64url(der_to_raw(der)))
+
+          def request(method, url, token, retries=3):
+              last_error = None
+              for attempt in range(1, retries + 1):
+                  req = urllib.request.Request(url, method=method, headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/json",
+                  })
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          body = resp.read()
+                          return resp.status, body
+                  except urllib.error.HTTPError as err:
+                      body = err.read()
+                      if err.code in (429, 500, 502, 503, 504) and attempt < retries:
+                          time.sleep(attempt * 2)
+                          last_error = err
+                          continue
+                      return err.code, body
+                  except Exception as err:
+                      last_error = err
+                      if attempt < retries:
+                          time.sleep(attempt * 2)
+                          continue
+                      raise
+              raise last_error
+
+          def list_certificates(token):
+              url = API + "?limit=200"
+              certs = []
+              while url:
+                  status, body = request("GET", url, token)
+                  if status != 200:
+                      raise RuntimeError("GET certificates failed with HTTP %s: %s" % (status, body.decode("utf-8", "replace")[:500]))
+                  payload = json.loads(body.decode())
+                  for item in payload.get("data") or []:
+                      attrs = item.get("attributes") or {}
+                      certs.append({
+                          "id": item.get("id"),
+                          "certificateType": attrs.get("certificateType"),
+                          "name": attrs.get("name") or attrs.get("displayName") or "",
+                      })
+                  url = ((payload.get("links") or {}).get("next")) or ""
+              return certs
+
+          def snapshot(work, key_id, issuer):
+              token = make_token(os.path.join(work, "AuthKey.p8"), key_id, issuer)
+              certs = list_certificates(token)
+              path = os.path.join(work, "certs-before.json")
+              with open(path, "w", encoding="utf-8") as out:
+                  json.dump({"ids": [c["id"] for c in certs if c.get("id")], "certificates": certs}, out)
+              print("Recorded %d existing App Store Connect certificate(s) before archive." % len(certs))
+              for cert in certs:
+                  print("  keep %s %s %s" % (cert.get("id"), cert.get("certificateType"), cert.get("name")))
+
+          def cleanup(work, key_id, issuer):
+              before_path = os.path.join(work, "certs-before.json")
+              key_path = os.path.join(work, "AuthKey.p8")
+              if not os.path.isfile(before_path) or not os.path.isfile(key_path):
+                  print("Skipping certificate cleanup because the pre-run snapshot or API key is missing.")
+                  return 0
+              with open(before_path, encoding="utf-8") as fh:
+                  before = set(json.load(fh).get("ids") or [])
+              token = make_token(key_path, key_id, issuer)
+              current = list_certificates(token)
+              removed = 0
+              kept_new = 0
+              for cert in current:
+                  cert_id = cert.get("id")
+                  cert_type = cert.get("certificateType")
+                  if not cert_id or cert_id in before:
+                      continue
+                  if cert_type not in DEV_TYPES:
+                      kept_new += 1
+                      print("Leaving new non-development certificate %s (%s)." % (cert_id, cert_type))
+                      continue
+                  status, body = request("DELETE", API + "/" + cert_id, token)
+                  if status in (200, 204):
+                      removed += 1
+                      print("Deleted throwaway %s certificate %s created during this run." % (cert_type, cert_id))
+                  elif status == 404:
+                      print("Throwaway certificate %s was already gone." % cert_id)
+                  else:
+                      raise RuntimeError("DELETE certificate %s failed with HTTP %s: %s" % (
+                          cert_id, status, body.decode("utf-8", "replace")[:500]
+                      ))
+              print("Certificate cleanup finished: deleted %d new development certificate(s), left %d other new certificate(s)." % (removed, kept_new))
+              return 0
+
+          def main():
+              mode, work, key_id, issuer = sys.argv[1:5]
+              if mode == "snapshot":
+                  snapshot(work, key_id, issuer)
+                  return 0
+              if mode == "cleanup":
+                  return cleanup(work, key_id, issuer)
+              raise SystemExit("usage: asc_certs.py snapshot|cleanup WORK KEY_ID ISSUER")
+
+          if __name__ == "__main__":
+              try:
+                  raise SystemExit(main())
+              except Exception as err:
+                  print("App Store Connect certificate helper failed: %s" % err, file=sys.stderr)
+                  raise
+          PY
+          command -v openssl >/dev/null
+          command -v python3 >/dev/null
+          openssl version
+          python3 "$work/asc_certs.py" snapshot "$work" "$KEY_ID" "$ISSUER"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$work/AuthKey.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ScatterMatter.xcodeproj -scheme ScatterMatter -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$work/ScatterMatter.xcarchive" \
+            "${auth[@]}" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" CURRENT_PROJECT_VERSION="$BUILD" archive
+          python3 - "$work/ExportOptions.plist" "$TEAM" <<'PY'
+          import plistlib,sys
+          with open(sys.argv[1],'wb') as out:
+              plistlib.dump(dict(method="app-store-connect",destination="upload",teamID=sys.argv[2],
+                  signingStyle="automatic",testFlightInternalTestingOnly=False,
+                  manageAppVersionAndBuildNumber=False),out)
+          PY
+          xcodebuild -exportArchive -archivePath "$work/ScatterMatter.xcarchive" \
+            -exportOptionsPlist "$work/ExportOptions.plist" -exportPath "$work/export" "${auth[@]}"
+      - name: Remove throwaway development certificates
+        if: always()
+        shell: bash
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set +e
+          work="$RUNNER_TEMP/scattermatter-testflight"
+          if [[ ! -f "$work/asc_certs.py" ]]; then
+            echo "Skipping certificate cleanup because the TestFlight signing step did not start."
+            rm -f "$work/AuthKey.p8"
+            exit 0
+          fi
+          python3 "$work/asc_certs.py" cleanup "$work" "$KEY_ID" "$ISSUER"
+          status=$?
+          rm -f "$work/AuthKey.p8"
+          if [[ "$status" -ne 0 ]]; then
+            echo "::warning::Development certificate cleanup hit an error. A successful TestFlight upload is unchanged."
+          fi
+          exit 0
