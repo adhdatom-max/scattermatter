@@ -314,6 +314,7 @@ final class GameEngine: ObservableObject {
     private static let lastLevelKey = "sm_ios_last_level_v1"
     private static let factsKey = "sm_ios_facts_enabled_v1"
     private static let hapticsKey = "sm_ios_haptics_enabled_v1"
+    private static let startedKey = "sm_ios_started_v1"
 
     @Published var currentLevelIndex: Int = 0
     @Published var level: LevelDefinition = ScatterLevels.all[0]
@@ -361,6 +362,22 @@ final class GameEngine: ObservableObject {
         let savedIndex = defaults.integer(forKey: Self.lastLevelKey)
         let clamped = max(0, min(ScatterLevels.all.count - 1, savedIndex))
         loadLevel(clamped, showFact: factsEnabled)
+    }
+
+    var hasSavedProgress: Bool {
+        if !records.isEmpty { return true }
+        if UserDefaults.standard.bool(forKey: Self.startedKey) { return true }
+        return UserDefaults.standard.integer(forKey: Self.lastLevelKey) > 0
+    }
+
+    var continueLevelName: String {
+        let index = max(0, min(ScatterLevels.all.count - 1, currentLevelIndex))
+        let level = ScatterLevels.all[index]
+        return "Level \(level.number) · \(level.name)"
+    }
+
+    func markStarted() {
+        UserDefaults.standard.set(true, forKey: Self.startedKey)
     }
 
     var totalClearedCount: Int {
@@ -510,6 +527,7 @@ final class GameEngine: ObservableObject {
         records = [:]
         UserDefaults.standard.removeObject(forKey: Self.recordsKey)
         UserDefaults.standard.removeObject(forKey: Self.lastLevelKey)
+        UserDefaults.standard.removeObject(forKey: Self.startedKey)
         loadLevel(0, showFact: factsEnabled)
     }
 

@@ -3,6 +3,7 @@ import SwiftUI
 struct GameView: View {
     @EnvironmentObject private var engine: GameEngine
     @Binding var selectedTab: AppTab
+    var onReturnToMenu: () -> Void = {}
     @State private var showLegend = false
 
     var body: some View {
@@ -17,7 +18,7 @@ struct GameView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 6)
-                .padding(.bottom, 18)
+                .padding(.bottom, 96)
             }
             .background(Color(red: 0.024, green: 0.055, blue: 0.082).ignoresSafeArea())
             .navigationTitle("Scatter Matter")
@@ -25,9 +26,9 @@ struct GameView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        selectedTab = .levels
+                        onReturnToMenu()
                     } label: {
-                        Label("Levels", systemImage: "square.grid.2x2")
+                        Label("Menu", systemImage: "house")
                             .font(.subheadline.weight(.medium))
                     }
                 }
@@ -171,7 +172,7 @@ struct GameView: View {
                     let reason = result.hits < engine.level.need
                         ? "Not enough photons reached the detector."
                         : "Too much scatter reached the detector (over 10%)."
-                    Text("\(reason) Captured \(result.hits)/\(engine.level.need) · \(pct)% scatter.")
+                    Text("\(reason) This exposure captured \(result.hits)/\(engine.level.need) · \(pct)% scatter. Dose carries over; captures do not.")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.85))
                 }

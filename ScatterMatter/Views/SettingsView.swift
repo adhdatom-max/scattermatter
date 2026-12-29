@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var engine: GameEngine
+    var onReturnToMenu: () -> Void = {}
     @State private var showResetConfirm = false
 
     var body: some View {
@@ -10,6 +11,7 @@ struct SettingsView: View {
                 Section("Gameplay") {
                     Toggle("Haptic feedback", isOn: $engine.hapticsEnabled)
                     Toggle("Show physics fact before levels", isOn: $engine.factsEnabled)
+                    Button("Main Menu", action: onReturnToMenu)
                 }
 
                 Section("Progress") {
