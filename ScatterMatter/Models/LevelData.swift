@@ -152,7 +152,7 @@ enum ScatterLevels {
             id: 0, number: 1, name: "Over the top",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 34, par: 0.18,
+            need: 28, par: 0.30,
             hint: "Lead blocks the straight line. Walls bounce photons, so try the ceiling.",
             obstacles: [
                 Obstacle(id: 0, kind: .lead, x: 370, y: 130, w: 40, h: 240)
@@ -163,7 +163,7 @@ enum ScatterLevels {
             id: 1, number: 2, name: "Under the wall",
             tubeX: 60, tubeY: 440,
             detector: Detector(x: 740, y: 80, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 34, par: 0.16,
+            need: 28, par: 0.28,
             hint: "A lead wall hangs from the ceiling. Go low and let the floor lift the beam.",
             obstacles: [
                 Obstacle(id: 0, kind: .lead, x: 380, y: 0, w: 40, h: 280),
@@ -175,12 +175,12 @@ enum ScatterLevels {
             id: 2, number: 3, name: "Dose or detour",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 34, par: 0.16,
-            hint: "Bone and aluminium spoil a straight beam. Bounce over the top and keep the dose low.",
+            need: 26, par: 0.32,
+            hint: "Straight through works at a high kVp, but the dose adds up. Is there a cheaper route?",
             obstacles: [
-                Obstacle(id: 0, kind: .bone, x: 140, y: 230, w: 40, h: 40),
-                Obstacle(id: 1, kind: .al, x: 280, y: 120, w: 60, h: 260),
-                Obstacle(id: 2, kind: .lead, x: 520, y: 190, w: 20, h: 120)
+                Obstacle(id: 0, kind: .bone, x: 140, y: 300, w: 40, h: 40),
+                Obstacle(id: 1, kind: .al, x: 250, y: 120, w: 130, h: 260),
+                Obstacle(id: 2, kind: .lead, x: 520, y: 330, w: 20, h: 120)
             ]
         ),
         // Level 4
@@ -188,11 +188,11 @@ enum ScatterLevels {
             id: 3, number: 4, name: "Steep climb",
             tubeX: 60, tubeY: 440,
             detector: Detector(x: 740, y: 440, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 20, par: 0.18,
+            need: 18, par: 0.30,
             hint: "A tall lead block hides the detector. Bounced photons lose energy, and the aluminium near the detector will filter the weak ones.",
             obstacles: [
                 Obstacle(id: 0, kind: .lead, x: 370, y: 200, w: 40, h: 300),
-                Obstacle(id: 1, kind: .al, x: 610, y: 300, w: 70, h: 200)
+                Obstacle(id: 1, kind: .al, x: 610, y: 300, w: 42, h: 200)
             ]
         ),
         // Level 5
@@ -200,12 +200,13 @@ enum ScatterLevels {
             id: 4, number: 5, name: "Ceiling shot",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 80, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 32, par: 0.16,
+            need: 20, par: 0.28,
             hint: "Lead blocks the direct line and guards the detector. A shallow ceiling bounce threads between them.",
             obstacles: [
                 Obstacle(id: 0, kind: .lead, x: 350, y: 120, w: 40, h: 260),
                 Obstacle(id: 1, kind: .lead, x: 620, y: 60, w: 20, h: 80),
-                Obstacle(id: 2, kind: .def, x: 600, y: 300, w: 20, h: 20)
+                Obstacle(id: 2, kind: .def, x: 600, y: 300, w: 20, h: 20),
+                Obstacle(id: 3, kind: .lead, x: 280, y: 468, w: 220, h: 32)
             ]
         ),
         // Level 6
@@ -213,7 +214,7 @@ enum ScatterLevels {
             id: 5, number: 6, name: "Moving screens",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 54, par: 0.18,
+            need: 42, par: 0.28,
             hint: "The orange filter slides across the beam and halves what it covers. Time your Expose. The green scintillating screen adds a weaker copy of every photon through it.",
             obstacles: [
                 Obstacle(id: 0, kind: .al, x: 250, y: 150, w: 60, h: 200),
@@ -226,10 +227,12 @@ enum ScatterLevels {
             id: 6, number: 7, name: "Shutter",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 30, par: 0.18,
+            need: 22, par: 0.28,
             hint: "A lead shutter slides across the beam and absorbs everything it touches. Press Expose when it opens.",
             obstacles: [
-                Obstacle(id: 0, kind: .shut, x: 400, y: 110, w: 30, h: 260, y0: 110, amp: 150, speed: 0.045)
+                Obstacle(id: 0, kind: .shut, x: 400, y: 110, w: 30, h: 260, y0: 110, amp: 150, speed: 0.045),
+                Obstacle(id: 1, kind: .lead, x: 0, y: 0, w: 800, h: 14),
+                Obstacle(id: 2, kind: .lead, x: 0, y: 486, w: 800, h: 14)
             ]
         ),
         // Level 8
@@ -237,10 +240,10 @@ enum ScatterLevels {
             id: 7, number: 8, name: "Copper wall",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 36, par: 0.16,
-            hint: "Copper filters a soft straight beam. Raise kVp to punch through, or bounce around the wall for less dose.",
+            need: 26, par: 0.36,
+            hint: "Copper filters soft photons far harder than aluminium. More kVp punches through, but costs dose.",
             obstacles: [
-                Obstacle(id: 0, kind: .cu, x: 350, y: 100, w: 50, h: 300)
+                Obstacle(id: 0, kind: .cu, x: 350, y: 0, w: 50, h: 500)
             ]
         ),
         // Level 9
@@ -248,11 +251,13 @@ enum ScatterLevels {
             id: 8, number: 9, name: "The Oscillator",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 36, par: 0.18,
-            hint: "Get through the copper and time your exposure through the shutter. Too early and the lead eats it. A bounce can skip the copper if the shutter is open.",
+            need: 32, par: 0.42,
+            hint: "Get through the copper and time your exposure through the shutter. Too early and the lead eats it.",
             obstacles: [
-                Obstacle(id: 0, kind: .cu, x: 250, y: 150, w: 40, h: 200),
-                Obstacle(id: 1, kind: .shut, x: 500, y: 215, w: 30, h: 70, y0: 215, amp: 90, speed: 0.05)
+                Obstacle(id: 0, kind: .cu, x: 250, y: 0, w: 40, h: 500),
+                Obstacle(id: 1, kind: .shut, x: 500, y: 215, w: 30, h: 70, y0: 215, amp: 90, speed: 0.05),
+                Obstacle(id: 2, kind: .lead, x: 0, y: 0, w: 800, h: 14),
+                Obstacle(id: 3, kind: .lead, x: 0, y: 486, w: 800, h: 14)
             ]
         ),
         // Level 10 (v2.0 rebalanced)
@@ -260,7 +265,7 @@ enum ScatterLevels {
             id: 9, number: 10, name: "Pocket",
             tubeX: 60, tubeY: 440,
             detector: Detector(x: 740, y: 80, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 100, par: 0.16,
+            need: 78, par: 0.28,
             hint: "Floor bounce again, but the shutter guards the gap. The scintillating screen near the detector helps.",
             obstacles: [
                 Obstacle(id: 0, kind: .shut, x: 380, y: 100, w: 40, h: 180, y0: 100, amp: 120, speed: 0.04),
@@ -271,8 +276,8 @@ enum ScatterLevels {
         LevelDefinition(
             id: 10, number: 11, name: "Double bounce",
             tubeX: 60, tubeY: 250,
-            detector: Detector(x: 740, y: 250, radius: 32, y0: nil, amp: nil, speed: nil),
-            need: 18, par: 0.16,
+            detector: Detector(x: 740, y: 250, radius: 36, y0: nil, amp: nil, speed: nil),
+            need: 12, par: 0.24,
             hint: "Two bounces, ceiling then floor. The lead blocks stop every shortcut, and the right wall is lined with lead.",
             obstacles: [
                 Obstacle(id: 0, kind: .lead, x: 300, y: 200, w: 40, h: 100),
@@ -285,7 +290,7 @@ enum ScatterLevels {
             id: 11, number: 12, name: "Echo",
             tubeX: 60, tubeY: 100,
             detector: Detector(x: 300, y: 410, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 34, par: 0.16,
+            need: 24, par: 0.24,
             hint: "The detector is hidden behind lead. Only the pink deflector wall sends photons back to it, and the ceiling and floor are lead-lined.",
             obstacles: [
                 Obstacle(id: 0, kind: .lead, x: 130, y: 180, w: 40, h: 120),
@@ -299,7 +304,7 @@ enum ScatterLevels {
             id: 12, number: 13, name: "Bone field",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 32, par: 0.16,
+            need: 20, par: 0.24,
             hint: "Bone scatters photons, and scatter over 10% fails the image. Go over the top and time the orange filter.",
             obstacles: [
                 Obstacle(id: 0, kind: .bone, x: 300, y: 150, w: 200, h: 200),
@@ -313,7 +318,7 @@ enum ScatterLevels {
             id: 13, number: 14, name: "Moving target",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 22, y0: 250, amp: 110, speed: 0.035),
-            need: 32, par: 0.16,
+            need: 26, par: 0.24,
             hint: "The detector slides up and down behind a shutter. Aim where it will be, then time your Expose.",
             obstacles: [
                 Obstacle(id: 0, kind: .shut, x: 420, y: 150, w: 30, h: 120, y0: 150, amp: 140, speed: 0.05),
@@ -327,7 +332,7 @@ enum ScatterLevels {
             id: 14, number: 15, name: "Copper sandwich",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 30, y0: nil, amp: nil, speed: nil),
-            need: 28, par: 0.40,
+            need: 26, par: 0.42,
             hint: "Two copper plates and lead-lined walls. Only a high kVp pushes enough photons through.",
             obstacles: [
                 Obstacle(id: 0, kind: .cu, x: 300, y: 150, w: 40, h: 200),
@@ -342,7 +347,7 @@ enum ScatterLevels {
             id: 15, number: 16, name: "Triple shutter",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 26, y0: nil, amp: nil, speed: nil),
-            need: 20, par: 0.18,
+            need: 16, par: 0.28,
             hint: "Three shutters at different speeds. Wait for a gap that lines up, then fire.",
             obstacles: [
                 Obstacle(id: 0, kind: .shut, x: 250, y: 170, w: 30, h: 160, y0: 170, amp: 170, speed: 0.05),
@@ -358,13 +363,13 @@ enum ScatterLevels {
             id: 16, number: 17, name: "Needle",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 214, radius: 22, y0: nil, amp: nil, speed: nil),
-            need: 38, par: 0.16,
+            need: 22, par: 0.24,
             hint: "Two narrow gaps in lead. One precise angle threads both.",
             obstacles: [
-                Obstacle(id: 0, kind: .lead, x: 330, y: 0, w: 40, h: 221),
-                Obstacle(id: 1, kind: .lead, x: 330, y: 251, w: 40, h: 249),
-                Obstacle(id: 2, kind: .lead, x: 560, y: 0, w: 40, h: 209),
-                Obstacle(id: 3, kind: .lead, x: 560, y: 239, w: 40, h: 261),
+                Obstacle(id: 0, kind: .lead, x: 330, y: 0, w: 40, h: 214),
+                Obstacle(id: 1, kind: .lead, x: 330, y: 258, w: 40, h: 242),
+                Obstacle(id: 2, kind: .lead, x: 560, y: 0, w: 40, h: 202),
+                Obstacle(id: 3, kind: .lead, x: 560, y: 246, w: 40, h: 254),
                 Obstacle(id: 4, kind: .lead, x: 0, y: 0, w: 800, h: 10),
                 Obstacle(id: 5, kind: .lead, x: 0, y: 490, w: 800, h: 10),
                 Obstacle(id: 6, kind: .lead, x: 790, y: 0, w: 10, h: 500)
@@ -375,7 +380,7 @@ enum ScatterLevels {
             id: 17, number: 18, name: "Prism",
             tubeX: 60, tubeY: 450,
             detector: Detector(x: 740, y: 450, radius: 26, y0: nil, amp: nil, speed: nil),
-            need: 32, par: 0.16,
+            need: 26, par: 0.24,
             hint: "A lead wall hides the detector and the walls are lined. Use the pink deflector as a mirror.",
             obstacles: [
                 Obstacle(id: 0, kind: .lead, x: 380, y: 150, w: 40, h: 350),
@@ -389,8 +394,8 @@ enum ScatterLevels {
         LevelDefinition(
             id: 18, number: 19, name: "Hall of mirrors",
             tubeX: 60, tubeY: 60,
-            detector: Detector(x: 740, y: 60, radius: 26, y0: nil, amp: nil, speed: nil),
-            need: 34, par: 0.16,
+            detector: Detector(x: 740, y: 60, radius: 30, y0: nil, amp: nil, speed: nil),
+            need: 24, par: 0.26,
             hint: "Bank the beam off the floor deflector, then slip past the orange filter.",
             obstacles: [
                 Obstacle(id: 0, kind: .lead, x: 250, y: 0, w: 40, h: 250),
@@ -406,7 +411,7 @@ enum ScatterLevels {
             id: 19, number: 20, name: "Gauntlet",
             tubeX: 60, tubeY: 250,
             detector: Detector(x: 740, y: 250, radius: 24, y0: nil, amp: nil, speed: nil),
-            need: 28, par: 0.40,
+            need: 22, par: 0.52,
             hint: "Copper, filter, shutter and aluminium in a row, with no bounces. High kVp and good timing.",
             obstacles: [
                 Obstacle(id: 0, kind: .cu, x: 200, y: 150, w: 30, h: 200),
