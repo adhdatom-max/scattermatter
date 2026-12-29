@@ -142,6 +142,32 @@ struct DiscoverArticle: Identifiable, Sendable {
     let body: String
 }
 
+enum ScatterProgress {
+    static func isComplete(starsByLevel: [Int: Int], levelCount: Int) -> Bool {
+        guard levelCount > 0 else { return false }
+        for index in 0..<levelCount {
+            if (starsByLevel[index] ?? 0) <= 0 { return false }
+        }
+        return true
+    }
+
+    static func firstUnbeatenIndex(starsByLevel: [Int: Int], levelCount: Int) -> Int? {
+        for index in 0..<levelCount {
+            if (starsByLevel[index] ?? 0) <= 0 { return index }
+        }
+        return nil
+    }
+
+    /// Before every level is beaten, only the first unbeaten level can be opened.
+    /// The level already on screen stays available so Try Again still works.
+    static func canOpenLevel(index: Int, starsByLevel: [Int: Int], levelCount: Int, currentIndex: Int) -> Bool {
+        guard index >= 0 && index < levelCount else { return false }
+        if isComplete(starsByLevel: starsByLevel, levelCount: levelCount) { return true }
+        if index == currentIndex { return true }
+        return index == firstUnbeatenIndex(starsByLevel: starsByLevel, levelCount: levelCount)
+    }
+}
+
 enum ScatterLevels {
     static let worldWidth: Double = 800
     static let worldHeight: Double = 500

@@ -21,6 +21,7 @@ struct RootView: View {
                     showStartMenu = false
                 },
                 onContinue: {
+                    engine.resumePlay()
                     engine.markStarted()
                     selectedTab = .play
                     showStartMenu = false
