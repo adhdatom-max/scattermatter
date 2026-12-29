@@ -11,14 +11,13 @@ struct GameView: View {
             VStack(spacing: 8) {
                 headerCard
                 statsRow
-                ScrollView {
-                    VStack(spacing: 8) {
-                        GameCanvasView()
-                        feedbackBanner
-                    }
-                    .padding(.bottom, 4)
+                GameCanvasView()
+                if engine.lastResult?.pass == true {
+                    feedbackBanner
+                } else {
+                    feedbackBanner
+                    controlsCard
                 }
-                controlsCard
             }
             .padding(.horizontal, 14)
             .padding(.top, 6)
@@ -168,13 +167,13 @@ struct GameView: View {
 
                 let pct = Int((result.scatter * 100.0).rounded())
                 if result.pass {
-                    Text("Captured \(result.hits)/\(engine.level.need) · \(pct)% scatter · \(String(format: "%.2f", result.dose)) mGy")
+                    Text("Captured \(result.hits)/\(engine.level.need) · \(pct)% scatter · \(String(format: "%.2f", result.dose)) simulated mGy")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.85))
                 } else {
                     let reason = result.hits < engine.level.need
                         ? "Not enough photons reached the detector."
-                        : "Too much scatter reached the detector."
+                        : "Too much scatter reached the detector (over 10%)."
                     Text("\(reason) This exposure captured \(result.hits)/\(engine.level.need). Dose carries over.")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.85))
@@ -184,7 +183,7 @@ struct GameView: View {
                     HStack(spacing: 8) {
                         if result.stars < 3 {
                             Button {
-                                engine.fireExposure()
+                                engine.prepareRetry()
                             } label: {
                                 Label("Try Again", systemImage: "arrow.counterclockwise")
                                     .font(.subheadline.weight(.semibold))
