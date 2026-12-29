@@ -30,6 +30,9 @@ struct SettingsView: View {
                     LabeledContent("Version", value: "1.0.0")
                     LabeledContent("Edition", value: "Full Game (All 20 Levels)")
                     LabeledContent("Creator", value: "ArtemisInk")
+                    if let privacyURL = URL(string: "https://artemisink.vip/scattermatter/privacy/") {
+                        Link("Privacy Policy", destination: privacyURL)
+                    }
                 }
             }
             .navigationTitle("Settings")

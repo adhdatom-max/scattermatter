@@ -14,7 +14,9 @@ struct GameView: View {
                     statsRow
                     GameCanvasView()
                     feedbackBanner
-                    controlsCard
+                    if engine.lastResult?.pass != true {
+                        controlsCard
+                    }
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 6)
@@ -54,6 +56,7 @@ struct GameView: View {
             .sheet(isPresented: $showLegend) {
                 MaterialLegendSheet()
             }
+            .background(Color(red: 0.024, green: 0.055, blue: 0.082).ignoresSafeArea())
         }
     }
 
@@ -144,7 +147,7 @@ struct GameView: View {
     @ViewBuilder
     private var feedbackBanner: some View {
         if let result = engine.lastResult {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Image(systemName: result.pass ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                         .foregroundStyle(result.pass ? .green : .orange)
@@ -165,20 +168,32 @@ struct GameView: View {
 
                 let pct = Int((result.scatter * 100.0).rounded())
                 if result.pass {
-                    Text("Captured \(result.hits)/\(engine.level.need) photons · \(pct)% scatter · \(String(format: "%.2f", result.dose)) simulated mGy")
+                    Text("Captured \(result.hits)/\(engine.level.need) · \(pct)% scatter · \(String(format: "%.2f", result.dose)) simulated mGy")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.85))
                 } else {
                     let reason = result.hits < engine.level.need
                         ? "Not enough photons reached the detector."
                         : "Too much scatter reached the detector (over 10%)."
-                    Text("\(reason) This exposure captured \(result.hits)/\(engine.level.need) · \(pct)% scatter. Dose carries over; captures do not.")
+                    Text("\(reason) This exposure captured \(result.hits)/\(engine.level.need). Dose carries over.")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.85))
                 }
 
                 if result.pass {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
+                        if result.stars < 3 {
+                            Button {
+                                engine.prepareRetry()
+                            } label: {
+                                Label("Try Again", systemImage: "arrow.counterclockwise")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.yellow)
+                        }
+
                         if engine.currentLevelIndex + 1 < ScatterLevels.all.count {
                             Button {
                                 engine.loadLevel(engine.currentLevelIndex + 1, showFact: true)
@@ -193,7 +208,7 @@ struct GameView: View {
                             Button {
                                 selectedTab = .levels
                             } label: {
-                                Label("All 20 Levels Complete!", systemImage: "trophy.fill")
+                                Label("All 20 Complete", systemImage: "trophy.fill")
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                             }
@@ -203,7 +218,7 @@ struct GameView: View {
                     }
                 }
             }
-            .padding(12)
+            .padding(10)
             .background(
                 (result.pass ? Color.green : Color.orange).opacity(0.14),
                 in: RoundedRectangle(cornerRadius: 14, style: .continuous)

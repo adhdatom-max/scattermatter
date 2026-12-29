@@ -420,16 +420,21 @@ final class GameEngine: ObservableObject {
         triggerLightHaptic()
     }
 
+    func prepareRetry() {
+        guard isLevelCleared, !state.running else { return }
+        let keepAngle = angleDeg
+        let keepKvp = kvp
+        let keepMas = mas
+        loadLevel(currentLevelIndex, showFact: false)
+        angleDeg = keepAngle
+        kvp = keepKvp
+        mas = keepMas
+    }
+
     func fireExposure() {
         guard !state.running else { return }
         if isLevelCleared {
-            let keepAngle = angleDeg
-            let keepKvp = kvp
-            let keepMas = mas
-            loadLevel(currentLevelIndex, showFact: false)
-            angleDeg = keepAngle
-            kvp = keepKvp
-            mas = keepMas
+            prepareRetry()
         }
         showFactBanner = false
         lastResult = nil
