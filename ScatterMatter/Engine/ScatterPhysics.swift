@@ -361,7 +361,7 @@ final class GameEngine: ObservableObject {
         }
         let savedIndex = defaults.integer(forKey: Self.lastLevelKey)
         let clamped = max(0, min(ScatterLevels.all.count - 1, savedIndex))
-        loadLevel(clamped, showFact: factsEnabled)
+        loadLevel(resumeLevelIndex(savedIndex: clamped), showFact: factsEnabled)
     }
 
     var hasSavedProgress: Bool {
@@ -388,13 +388,51 @@ final class GameEngine: ObservableObject {
         records.values.reduce(0) { $0 + $1.stars }
     }
 
+    private var starsByLevel: [Int: Int] {
+        records.mapValues(\.stars)
+    }
+
+    var allLevelsComplete: Bool {
+        ScatterProgress.isComplete(starsByLevel: starsByLevel, levelCount: ScatterLevels.all.count)
+    }
+
+    var firstUnbeatenLevelIndex: Int? {
+        ScatterProgress.firstUnbeatenIndex(starsByLevel: starsByLevel, levelCount: ScatterLevels.all.count)
+    }
+
+    var canRoamLevels: Bool {
+        allLevelsComplete
+    }
+
+    func isLevelSelectable(_ index: Int) -> Bool {
+        ScatterProgress.canOpenLevel(
+            index: index,
+            starsByLevel: starsByLevel,
+            levelCount: ScatterLevels.all.count,
+            currentIndex: currentLevelIndex
+        )
+    }
+
+    func resumeLevelIndex(savedIndex: Int) -> Int {
+        if allLevelsComplete { return savedIndex }
+        return firstUnbeatenLevelIndex ?? 0
+    }
+
+    func resumePlay() {
+        let target = resumeLevelIndex(savedIndex: currentLevelIndex)
+        if target != currentLevelIndex {
+            loadLevel(target, showFact: false)
+        }
+    }
+
     var currentFact: String {
         guard currentLevelIndex >= 0 && currentLevelIndex < ScatterLevels.levelFacts.count else { return "" }
         return ScatterLevels.levelFacts[currentLevelIndex]
     }
 
     func loadLevel(_ index: Int, showFact: Bool = false) {
-        let clamped = max(0, min(ScatterLevels.all.count - 1, index))
+        let requested = max(0, min(ScatterLevels.all.count - 1, index))
+        let clamped = isLevelSelectable(requested) ? requested : (firstUnbeatenLevelIndex ?? 0)
         currentLevelIndex = clamped
         UserDefaults.standard.set(clamped, forKey: Self.lastLevelKey)
 

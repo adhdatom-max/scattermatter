@@ -19,14 +19,17 @@ struct LevelSelectView: View {
                         ForEach(ScatterLevels.all) { lvl in
                             let record = engine.records[lvl.id]
                             let isCurrent = engine.currentLevelIndex == lvl.id
+                            let isLocked = !engine.isLevelSelectable(lvl.id)
 
                             Button {
+                                guard !isLocked else { return }
                                 engine.loadLevel(lvl.id, showFact: true)
                                 selectedTab = .play
                             } label: {
-                                LevelCard(level: lvl, record: record, isCurrent: isCurrent)
+                                LevelCard(level: lvl, record: record, isCurrent: isCurrent, isLocked: isLocked)
                             }
                             .buttonStyle(.plain)
+                            .disabled(isLocked)
                         }
                     }
                 }
@@ -70,6 +73,7 @@ private struct LevelCard: View {
     let level: LevelDefinition
     let record: LevelRecord?
     let isCurrent: Bool
+    let isLocked: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -83,7 +87,11 @@ private struct LevelCard: View {
 
                 Spacer()
 
-                if level.hasMotion {
+                if isLocked {
+                    Image(systemName: "lock.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else if level.hasMotion {
                     Image(systemName: "waveform.path")
                         .font(.caption2)
                         .foregroundStyle(.orange)
@@ -92,7 +100,7 @@ private struct LevelCard: View {
 
             Text(level.name)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(isLocked ? .white.opacity(0.45) : .white)
                 .lineLimit(1)
 
             HStack(spacing: 3) {

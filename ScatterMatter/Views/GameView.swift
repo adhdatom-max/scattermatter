@@ -96,7 +96,7 @@ struct GameView: View {
                         .frame(width: 28, height: 28)
                         .background(Color.white.opacity(0.08), in: Circle())
                 }
-                .disabled(engine.currentLevelIndex == 0 || engine.state.running)
+                .disabled(!engine.canRoamLevels || engine.currentLevelIndex == 0 || engine.state.running)
 
                 Button {
                     if engine.currentLevelIndex + 1 < ScatterLevels.all.count {
@@ -108,7 +108,7 @@ struct GameView: View {
                         .frame(width: 28, height: 28)
                         .background(Color.white.opacity(0.08), in: Circle())
                 }
-                .disabled(engine.currentLevelIndex + 1 >= ScatterLevels.all.count || engine.state.running)
+                .disabled(!engine.canRoamLevels || engine.currentLevelIndex + 1 >= ScatterLevels.all.count || engine.state.running)
             }
         }
         .padding(.horizontal, 12)
@@ -194,17 +194,7 @@ struct GameView: View {
                             .tint(.yellow)
                         }
 
-                        if engine.currentLevelIndex + 1 < ScatterLevels.all.count {
-                            Button {
-                                engine.loadLevel(engine.currentLevelIndex + 1, showFact: true)
-                            } label: {
-                                Label("Next Level", systemImage: "arrow.right")
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.green)
-                        } else {
+                        if engine.allLevelsComplete {
                             Button {
                                 selectedTab = .levels
                             } label: {
@@ -214,6 +204,16 @@ struct GameView: View {
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(.yellow)
+                        } else if engine.currentLevelIndex + 1 < ScatterLevels.all.count {
+                            Button {
+                                engine.loadLevel(engine.currentLevelIndex + 1, showFact: true)
+                            } label: {
+                                Label("Next Level", systemImage: "arrow.right")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.green)
                         }
                     }
                 }
