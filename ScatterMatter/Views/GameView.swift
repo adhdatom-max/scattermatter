@@ -8,20 +8,20 @@ struct GameView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 8) {
-                headerCard
-                statsRow
-                GameCanvasView()
-                if engine.lastResult?.pass == true {
+            ScrollView {
+                VStack(spacing: 12) {
+                    headerCard
+                    statsRow
+                    GameCanvasView()
                     feedbackBanner
-                } else {
-                    feedbackBanner
-                    controlsCard
+                    if engine.lastResult?.pass != true {
+                        controlsCard
+                    }
                 }
+                .padding(.horizontal, 14)
+                .padding(.top, 6)
+                .padding(.bottom, 96)
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 6)
-            .padding(.bottom, 8)
             .background(Color(red: 0.024, green: 0.055, blue: 0.082).ignoresSafeArea())
             .navigationTitle("Scatter Matter")
             .navigationBarTitleDisplayMode(.inline)
@@ -56,6 +56,7 @@ struct GameView: View {
             .sheet(isPresented: $showLegend) {
                 MaterialLegendSheet()
             }
+            .background(Color(red: 0.024, green: 0.055, blue: 0.082).ignoresSafeArea())
         }
     }
 
